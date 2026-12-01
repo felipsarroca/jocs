@@ -3,7 +3,7 @@
    La comparteixen l'app de l'alumnat i el panell docent.
    A Firestore no hi pot haver llistes dins de llistes: cada bitllet es desa com a text «dia|tren|de|a». */
 import { idAleatori } from './magatzem.js';
-import { LIMITS } from './config.js';
+import { LIMITS, HORARI } from './config.js';
 
 export const codificaBitllet = (b) => b.join('|');
 export const descodificaBitllet = (s) => {
@@ -62,6 +62,22 @@ export function creaAgencia(M, D, A) {
     let n = 0;
     for (let k = 1; k <= 4; k++) if (arribada(tanda, k, ara)) n = k;
     return n;
+  }
+
+  /* L'alumnat només pot treballar els dies de trobada, de HORARI.inici a HORARI.fi.
+     Cada data del calendari és la mitjanit (hora local) del dia de la trobada. */
+  const franja = (dia) => [dia + HORARI.inici * 3600000, dia + HORARI.fi * 3600000];
+
+  /** l'alumnat pot treballar ara (la demostració i les tandes sense calendari, sempre) */
+  function obertAra(tanda, ara = Date.now()) {
+    if (tanda?.demo || !tanda?.calendari) return true;
+    return tanda.calendari.some((d) => { const [a, b] = franja(d); return a <= ara && ara < b; });
+  }
+
+  /** propera franja de treball [inici, fi] o null si ja s'han acabat les trobades */
+  function properaFranja(tanda, ara = Date.now()) {
+    for (const d of tanda?.calendari || []) { const f = franja(d); if (f[1] > ara) return f; }
+    return null;
   }
 
   /* ---------------------------------------------------------- tandes i grups */
@@ -281,7 +297,7 @@ export function creaAgencia(M, D, A) {
 
   return {
     R, BLOC, ORDRE, TROBADA, creaTanda, tandaDelCodi, entra, entraDocent, esMembre,
-    blocActual, viaTalladaActiva, trobadaActual,
+    blocActual, viaTalladaActiva, trobadaActual, obertAra, properaFranja,
     respostaCorrecta, referencies, viatgeOriginal, calculaTall, corregeix, preguntesDe,
     puntsRepte, puntsGrup, estatReptes
   };

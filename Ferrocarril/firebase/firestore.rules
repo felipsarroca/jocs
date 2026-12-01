@@ -4,7 +4,8 @@ rules_version = '2';
 // Tothom entra amb un usuari anònim. El docent que crea una tanda la dirigeix i, des d'un altre aparell,
 // hi pot tornar a entrar amb el codi de la tanda i la contrasenya del professorat (es desa en hash).
 // Un aparell entra a un grup amb el PIN, i a partir d'aquí només pot tocar el treball del seu grup.
-// Els blocs s'obren sols segons el calendari de la tanda (data de cada trobada), sense que el docent hi intervingui.
+// Els blocs s'obren sols segons el calendari de la tanda (data de cada trobada), sense que el docent hi intervingui,
+// i l'alumnat només pot desar feina els dies de trobada, de 9:00 a 14:00.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -34,6 +35,19 @@ service cloud.firestore {
     function esMembre(t, g) {
       return autenticat()
         && exists(/databases/$(database)/documents/tandes/$(t)/grups/$(g)/membres/$(request.auth.uid));
+    }
+
+    // L'alumnat només treballa els dies de trobada, de 9:00 a 14:00 (hora local; cada data del calendari
+    // és la mitjanit del dia). Ha de coincidir amb HORARI de js/config.js. Sense calendari, sempre.
+    function dinsFranja(dia) {
+      return dia + 9 * 3600000 <= request.time.toMillis() && request.time.toMillis() < dia + 14 * 3600000;
+    }
+
+    function enHorari(t) {
+      let d = tanda(t);
+      return !('calendari' in d)
+        || dinsFranja(d.calendari[0]) || dinsFranja(d.calendari[1])
+        || dinsFranja(d.calendari[2]) || dinsFranja(d.calendari[3]);
     }
 
     function formatCodi(codi) {
@@ -141,7 +155,7 @@ service cloud.firestore {
         allow list: if esDocent(t);
         allow create, delete: if esDocent(t);
         allow update: if esDocent(t)
-          || (esMembre(t, g) && vigent(t)
+          || (esMembre(t, g) && vigent(t) && enHorari(t)
               && request.resource.data.diff(resource.data).affectedKeys()
                    .hasOnly(['repteActual', 'punts', 'nivells', 'darreraActivitatMs'])
               && request.resource.data.punts is number
@@ -163,10 +177,10 @@ service cloud.firestore {
         match /reptes/{codi} {
           allow read: if esDocent(t) || esMembre(t, g);
           allow create: if esDocent(t)
-            || (esMembre(t, g) && vigent(t) && blocObert(t, codi)
+            || (esMembre(t, g) && vigent(t) && enHorari(t) && blocObert(t, codi)
                 && request.resource.data.codi == codi && campsRepte(request.resource.data));
           allow update: if esDocent(t)
-            || (esMembre(t, g) && vigent(t) && blocObert(t, codi)
+            || (esMembre(t, g) && vigent(t) && enHorari(t) && blocObert(t, codi)
                 && resource.data.estat == 'obert'
                 && request.resource.data.codi == codi && campsRepte(request.resource.data));
           allow delete: if esDocent(t);
@@ -175,7 +189,7 @@ service cloud.firestore {
         // Registre de comprovacions: el grup només hi pot afegir
         match /intents/{id} {
           allow read: if esDocent(t) || esMembre(t, g);
-          allow create: if esMembre(t, g) && vigent(t)
+          allow create: if esMembre(t, g) && vigent(t) && enHorari(t)
             && request.resource.data.keys().hasOnly(['repte', 'nivell', 'bitllets', 'respostes', 'errors',
                                                      'resultat', 'uid', 'ms'])
             && request.resource.data.uid == request.auth.uid

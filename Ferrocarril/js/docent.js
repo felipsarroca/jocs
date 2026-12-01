@@ -4,7 +4,7 @@
    Crea la tanda amb el calendari de les quatre trobades (els blocs i la via tallada s'obren sols),
    segueix cada grup, marca les ajudes, imprimeix les targetes i exporta els resultats.
    Els punts es recalculen sempre amb l'avaluador a partir dels bitllets i les respostes desats. */
-import { STORAGE_KEYS, NOMS_GRUPS, NOMS_TANDES, LIMITS, VERSIO_APP, URL_APP, DEMO } from './config.js';
+import { STORAGE_KEYS, NOMS_GRUPS, NOMS_TANDES, LIMITS, VERSIO_APP, URL_APP, DEMO, HORARI } from './config.js';
 import { obreImprimibles } from './imprimibles.js';
 import { solucionariDesat, porta, obreSolucionari, oblidaAparell, canviaContrasenya } from './solucionari.js';
 import { obreMagatzem } from './magatzem.js';
@@ -245,7 +245,8 @@ function estatAvui(t) {
   if (!t.calendari) return `Ara: ${oberts}.`;
   const proper = [1, 2, 3, 4].find((k) => t.calendari[k - 1] > Date.now());
   const ara = n ? `Trobada ${n}` : 'Encara no ha començat';
-  return `${ara}: ${oberts}.${proper ? ` Trobada ${proper}: ${dataCurta(t.calendari[proper - 1])}.` : ''}`;
+  const oficines = S.AG.obertAra(t) ? `Oficines obertes fins a les ${HORARI.fi} h.` : `Oficines tancades (dies de trobada, de ${HORARI.inici} a ${HORARI.fi} h).`;
+  return `${ara}: ${oberts}. ${oficines}${proper ? ` Trobada ${proper}: ${dataCurta(t.calendari[proper - 1])}.` : ''}`;
 }
 
 function pintaTanda() {
@@ -274,7 +275,7 @@ function pintaTanda() {
   const abans = h('details', { class: 'abans-hora' },
     h('summary', {}, 'Obrir abans d\'hora'),
     h('div', { class: 'abans-cos' },
-      h('p', { class: 'nota' }, 'Només per a imprevistos: els blocs s\'obren sols el dia de cada trobada.'),
+      h('p', { class: 'nota' }, `Només per a imprevistos: els blocs s'obren sols el dia de cada trobada. L'alumnat només hi pot treballar aquells dies, de ${HORARI.inici} a ${HORARI.fi} h.`),
       blocs,
       h('label', { class: `interruptor ${viaActiva ? 'on' : ''}` },
         h('input', { type: 'checkbox', checked: viaActiva, disabled: viaActiva && !t.avisViaTallada,

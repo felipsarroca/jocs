@@ -65,5 +65,13 @@ export const TEXTOS = {
     compra: 'Compra',
     esborra: 'Treu el bitllet',
     surt: 'Surt'
+  },
+  horari: {
+    titol: 'L\'oficina és tancada',
+    text: 'Podeu mirar la vostra feina, però ara no podeu fer canvis.',
+    avui: (h) => `Avui obre a les ${h}.`,
+    proper: (dia, h) => `Torna a obrir el ${dia} a les ${h}.`,
+    final: 'Les trobades ja s\'han acabat.',
+    noDesat: 'L\'oficina és tancada: ara no es pot desar.'
   }
 };

@@ -151,6 +151,8 @@ Aquestes dades no són secretes: qualsevol web de Firebase les mostra al navegad
    Si voleu una adreça més curta per a l'alumnat, feu-ne un enllaç curt (per exemple, amb el servei d'enllaços del vostre centre o un escurçador) i poseu-hi aquest.
 
 5. **Opcional.** Els noms de les tandes (`NOMS_TANDES`) i dels grups (`NOMS_GRUPS`) són a la mateixa pàgina. Podeu canviar-los, per exemple `['1r A', '1r B', '2n A']`. No hi poseu mai noms d'alumnes.
+
+   L'alumnat només pot treballar els dies de trobada, de 9:00 a 14:00. Si el vostre horari és un altre, canvieu `HORARI` en aquesta pàgina i també els números `9` i `14` de la funció `dinsFranja` de `firebase/firestore.rules`; després torneu a publicar les regles (pas 5).
 6. Baixeu fins al final i toqueu **Commit changes** (dues vegades).
 7. Espereu dos minuts perquè GitHub Pages publiqui el canvi.
 

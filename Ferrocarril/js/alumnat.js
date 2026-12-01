@@ -182,7 +182,8 @@ function pinta() {
   requestAnimationFrame(() => {
     pintant = false;
     const codi = repteObert();
-    if (codi !== S.esb?.codi) obreRepte(codi);
+    // la via tallada es prepara quan l'oficina és oberta
+    if (codi !== S.esb?.codi || (S.esb?.tallPendent && S.AG.obertAra(S.tanda))) obreRepte(codi);
     pintaCapcalera();
     pintaCarril();
     pintaPrincipal();
@@ -308,6 +309,7 @@ async function preparaViaTallada(doc) {
     if (!S.esb.bitllets.length) S.esb.bitllets = [doc.tall.primer];
     return;
   }
+  if (!S.AG.obertAra(S.tanda)) { S.esb.tallPendent = true; return; }
   const tall = S.AG.calculaTall(S.progres);
   if (!tall) return;
   S.esb.bitllets = [tall.primer];
@@ -330,6 +332,7 @@ async function desaEsborrany(extra = {}) {
   const codi = S.esb.codi;
   const doc = S.progres[codi] || { codi, estat: 'obert' };
   if (doc.estat === 'lliurat') return;
+  if (!S.AG.obertAra(S.tanda)) { avis(TEXTOS.horari.noDesat, 'error'); pinta(); return; }
   const nou = { ...doc, codi, estat: doc.estat || 'obert', esborrany: esborranyDesable(), actualitzatMs: Date.now(), ...extra };
   delete nou.id;
   const p = S.AG.puntsRepte(codi, { ...S.progres, [codi]: nou }, []);
@@ -377,6 +380,30 @@ function pintaPrincipal() {
   const scroll = [...document.querySelectorAll('.graella-agencia > .col')].map((c) => c.scrollTop);
   $main().replaceChildren(graella);
   [...graella.children].forEach((c, k) => { if (scroll[k]) c.scrollTop = scroll[k]; });
+  // fora de l'horari de treball: es pot mirar la feina, però no es pot tocar res
+  if (!S.AG.obertAra(S.tanda)) {
+    graella.querySelectorAll('button, input, select, textarea').forEach((el) => { el.disabled = true; });
+    graella.classList.add('fora-horari');
+    $main().append(cartellTancat());
+  }
+}
+
+const DIES_SETMANA = ['diumenge', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte'];
+const MESOS = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre'];
+
+/** rètol d'oficina tancada, amb el dia i l'hora en què torna a obrir */
+function cartellTancat() {
+  const f = S.AG.properaFranja(S.tanda);
+  let quan = TEXTOS.horari.final;
+  if (f) {
+    const d = new Date(f[0]);
+    const hora = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const mes = MESOS[d.getMonth()];
+    const dia = `${DIES_SETMANA[d.getDay()]} ${d.getDate()} ${/^[aeiouà]/.test(mes) ? "d'" : 'de '}${mes}`;
+    quan = new Date().toDateString() === d.toDateString() ? TEXTOS.horari.avui(hora) : TEXTOS.horari.proper(dia, hora);
+  }
+  return h('div', { class: 'cartell-tancat', role: 'status' }, icona('cadenat'),
+    h('div', {}, h('strong', {}, TEXTOS.horari.titol), h('span', {}, `${TEXTOS.horari.text} ${quan}`)));
 }
 
 /** capçalera numerada de cada columna: 1 encàrrec, 2 guixeta, 3 viatge */
