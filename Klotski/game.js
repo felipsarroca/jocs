@@ -1,694 +1,400 @@
-/* ==========================================
-   PUZZLE DE KLOTSKI - Joc de trencaclosques
-   ==========================================
-   400 nivells únics pre-calculats amb solucionador BFS.
-   Ordenats per dificultat real (moviments òptims).
-   Nivell 400: Configuració clàssica Hua Rong Dao (90 mov)
-   ========================================== */
+const $ = id => document.getElementById(id);
+const groups = LEVEL_GROUPS.map(row => row.match(/.{10}/g));
+const locationByKey = new Map();
+groups.forEach((group, d) => group.forEach((key, v) => locationByKey.set(key, { depth: d + 1, variant: v + 1 })));
+const pageSize = 12;
+const recordsKey = 'klotski-records-v2';
+const sessionKey = 'klotski-session-v2';
+const fmt = new Intl.NumberFormat('ca-ES', { useGrouping: 'always' });
+const movement = n => n === 1 ? '1 moviment' : n + ' moviments';
 
-const COLS = 4;
-const ROWS = 5;
-const TOTAL_LEVELS = 400;
-const LEVELS_PER_PAGE = 50;
-const WIN_POSITION = { col: 1, row: 3 };
-
-// ==========================================
-// Configuració Klotski clàssica
-// Sempre 10 peces (18 caselles ocupades, 2 lliures)
-// ==========================================
-const KLOTSKI_PIECES = [
-    { type: 'main', width: 2, height: 2 },      // 1 peça vermella (4 caselles)
-    { type: 'vertical', width: 1, height: 2 },  // 4 peces verticals (8 caselles)
-    { type: 'vertical', width: 1, height: 2 },
-    { type: 'vertical', width: 1, height: 2 },
-    { type: 'vertical', width: 1, height: 2 },
-    { type: 'horizontal', width: 2, height: 1 },// 1 peça horitzontal (2 caselles)
-    { type: 'small', width: 1, height: 1 },     // 4 peces petites (4 caselles)
-    { type: 'small', width: 1, height: 1 },
-    { type: 'small', width: 1, height: 1 },
-    { type: 'small', width: 1, height: 1 },
-];
-// Total: 4 + 8 + 2 + 4 = 18 caselles (queden 2 lliures)
-
-// Informació de dificultat basada en els moviments òptims del nivell
-function getDifficultyInfo(level) {
-    if (level <= 60) return { stars: 1, label: 'Fàcil', emoji: '⭐', minMoves: '5-8' };
-    if (level <= 120) return { stars: 2, label: 'Fàcil+', emoji: '⭐⭐', minMoves: '9-12' };
-    if (level <= 180) return { stars: 3, label: 'Normal', emoji: '⭐⭐⭐', minMoves: '13-18' };
-    if (level <= 240) return { stars: 4, label: 'Difícil', emoji: '⭐⭐⭐⭐', minMoves: '19-30' };
-    if (level <= 300) return { stars: 5, label: 'Expert', emoji: '⭐⭐⭐⭐⭐', minMoves: '31-49' };
-    if (level === 400) return { stars: 6, label: 'Hua Rong Dao', emoji: '👑', minMoves: '90' };
-    return { stars: 6, label: 'Mestre', emoji: '🔥', minMoves: '50+' };
+function read(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
 
-// ==========================================
-// Classe del joc
-// ==========================================
+function write(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Es pot jugar sense emmagatzematge. */ }
+}
+
+function formatTime(seconds) {
+    return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
+}
+
+function minimum(a, b) {
+    const values = [a, b].filter(n => Number.isSafeInteger(n) && n >= 0);
+    return values.length ? Math.min(...values) : null;
+}
+
+function mergeRecord(records, key, time, moves) {
+    if (!locationByKey.has(key)) return;
+    const previous = records[key] || {};
+    records[key] = { time: minimum(previous.time, time), moves: minimum(previous.moves, moves) };
+}
+
+function readRecords() {
+    const records = {};
+    for (const [key, record] of Object.entries(read(recordsKey) || {})) {
+        if (record && typeof record === 'object') mergeRecord(records, key, record.time, record.moves);
+    }
+    return records;
+}
+
+function drawPreview(canvas, key) {
+    canvas.width = 40;
+    canvas.height = 50;
+    const ctx = canvas.getContext('2d');
+    const colors = { main: '#ff6575', vertical: '#66b6ec', horizontal: '#62d8a2', small: '#ffd36b' };
+    Klotski.decode(key).forEach((cell, i) => {
+        const { type, width, height } = Klotski.shapes[i];
+        ctx.fillStyle = colors[type];
+        ctx.fillRect(cell % 4 * 10 + 1, Math.floor(cell / 4) * 10 + 1, width * 10 - 2, height * 10 - 2);
+    });
+}
+
 class SuperSlideGame {
     constructor() {
-        // DOM
-        this.boardEl = document.getElementById('board');
-        this.timerEl = document.getElementById('timer');
-        this.movesEl = document.getElementById('moves');
-        this.levelBtn = document.getElementById('level-btn');
-
-        // Modals
-        this.modalHowto = document.getElementById('modal-howto');
-        this.modalLevels = document.getElementById('modal-levels');
-        this.modalWin = document.getElementById('modal-win');
-
-        // Events
-        document.getElementById('btn-howto').onclick = () => this.showModal(this.modalHowto);
-        document.getElementById('btn-start').onclick = () => this.hideModal(this.modalHowto);
-        document.getElementById('btn-undo').onclick = () => this.undo();
-        document.getElementById('btn-reset').onclick = () => this.resetLevel();
-        document.getElementById('btn-next').onclick = () => this.nextLevel();
-        document.getElementById('btn-replay').onclick = () => this.replayLevel();
-
-        // Selector de nivells
-        this.levelBtn.onclick = () => this.openLevelSelector();
-        document.getElementById('btn-close-levels').onclick = () => this.hideModal(this.modalLevels);
-        document.getElementById('prev-page').onclick = () => this.changePage(-1);
-        document.getElementById('next-page').onclick = () => this.changePage(1);
-
-        this.currentPage = 0;
-        this.totalPages = Math.ceil(TOTAL_LEVELS / LEVELS_PER_PAGE);
-
-        // Estat
-        this.pieces = [];
-        this.grid = [];
-        this.moveHistory = [];
-        this.moveCount = 0;
-        this.seconds = 0;
-        this.timerInterval = null;
-        this.timerStarted = false;
-        this.currentLevel = 1;
-
-        // Drag
-        this.dragging = null;
-        this.dragStartX = 0;
-        this.dragStartY = 0;
-        this.pieceStartCol = 0;
-        this.pieceStartRow = 0;
-
-        // Carregar progrés
-        this.loadProgress();
-        this.generateLevel(this.currentLevel);
-        this.updateLevelBtn();
-
-        // Mostrar instruccions primera vegada
-        if (!localStorage.getItem('superslide-intro')) {
-            this.showModal(this.modalHowto);
-            localStorage.setItem('superslide-intro', '1');
+        this.records = readRecords();
+        const legacy = read('superslide-data');
+        // Diversos números antics poden identificar el mateix tauler reflectit.
+        if (legacy && !read('klotski-migrated-v2')) {
+            for (const number of Array.isArray(legacy.completed) ? legacy.completed : []) {
+                mergeRecord(this.records, LEGACY_LEVELS[number - 1], legacy.bestTimes?.['l' + number], null);
+            }
+            write(recordsKey, this.records);
+            write('klotski-migrated-v2', true);
+        }
+        this.board = $('board');
+        this.startedAt = null;
+        this.interval = null;
+        this.drag = null;
+        this.bindControls();
+        const session = read(sessionKey);
+        const initial = locationByKey.has(session?.key) ? session.key : LEGACY_LEVELS[legacy?.level - 1];
+        this.load(locationByKey.has(initial) ? initial : groups[0][0], session);
+        if (!this.won && !read('superslide-intro')) {
+            this.show('modal-howto');
+            write('superslide-intro', 1);
         }
     }
 
-    // ==========================================
-    // Modals
-    // ==========================================
-    showModal(modal) {
-        modal.setAttribute('aria-hidden', 'false');
+    bindControls() {
+        $('btn-howto').onclick = () => this.show('modal-howto');
+        $('btn-start').onclick = () => $('modal-howto').close();
+        $('btn-undo').onclick = () => this.undo();
+        $('btn-reset').onclick = () => this.load(this.key);
+        $('level-btn').onclick = () => this.openLevels();
+        $('btn-close-levels').onclick = () => $('modal-levels').close();
+        $('prev-page').onclick = () => { this.page--; this.renderGrid(); };
+        $('next-page').onclick = () => { this.page++; this.renderGrid(); };
+        $('depth').onchange = () => { this.page = 0; this.renderGrid(); };
+        $('btn-classic').onclick = () => this.select(Klotski.classic);
+        $('btn-replay').onclick = () => { $('modal-win').close(); this.load(this.key); };
+        $('btn-next').onclick = () => {
+            $('modal-win').close();
+            const next = this.nextDepth();
+            if (next) this.load(next);
+            else this.openLevels();
+        };
+        $('btn-variant').onclick = () => {
+            const next = this.pendingVariant(this.depth);
+            if (next) { $('modal-win').close(); this.load(next); }
+        };
+        groups.forEach((_, d) => $('depth').add(new Option(movement(d + 1), d + 1)));
+        $('modal-win').oncancel = event => event.preventDefault();
+        $('modal-levels').addEventListener('close', () => {
+            if (this.won && !document.querySelector('dialog[open]')) this.showWin();
+        });
+        document.querySelectorAll('dialog').forEach(dialog =>
+            dialog.addEventListener('close', () => this.syncClock()));
+        this.board.onpointerdown = event => this.startDrag(event);
+        this.board.onpointermove = event => this.previewDrag(event);
+        this.board.onpointerup = event => this.finishDrag(event);
+        this.board.onlostpointercapture = () => this.cancelDrag();
+        this.board.onpointercancel = () => this.cancelDrag();
+        this.board.onkeydown = event => this.keyboard(event);
+        document.addEventListener('visibilitychange', () => {
+            this.syncClock();
+            if (document.hidden) this.save();
+        });
+        window.addEventListener('pagehide', () => { this.pauseClock(); this.save(); });
+        window.addEventListener('pageshow', () => this.syncClock());
+        window.addEventListener('storage', event => {
+            if (event.key === recordsKey) {
+                this.records = readRecords();
+                if ($('modal-levels').open) this.renderGrid();
+                if ($('modal-win').open) this.showWin();
+            }
+        });
     }
 
-    hideModal(modal) {
-        modal.setAttribute('aria-hidden', 'true');
+    show(id) {
+        this.cancelDrag();
+        this.pauseClock();
+        if (!$(id).open) $(id).showModal();
     }
 
-    // ==========================================
-    // Selector de nivells
-    // ==========================================
-    openLevelSelector() {
-        this.currentPage = Math.floor((this.currentLevel - 1) / LEVELS_PER_PAGE);
-        this.renderLevelGrid();
-        this.showModal(this.modalLevels);
+    openLevels() {
+        $('depth').value = this.depth;
+        this.page = Math.floor((this.variant - 1) / pageSize);
+        this.renderGrid();
+        this.show('modal-levels');
     }
 
-    renderLevelGrid() {
-        const grid = document.getElementById('level-grid');
-        const pageIndicator = document.getElementById('page-indicator');
-        const prevBtn = document.getElementById('prev-page');
-        const nextBtn = document.getElementById('next-page');
-        const diffEl = document.getElementById('level-difficulty');
-
-        grid.innerHTML = '';
-
-        const start = this.currentPage * LEVELS_PER_PAGE + 1;
-        const end = Math.min(start + LEVELS_PER_PAGE - 1, TOTAL_LEVELS);
-
-        for (let i = start; i <= end; i++) {
+    renderGrid() {
+        const depth = Number($('depth').value);
+        const group = groups[depth - 1];
+        const completed = group.reduce((sum, key) => sum + Number(!!this.records[key]), 0);
+        const start = this.page * pageSize;
+        const pages = Math.ceil(group.length / pageSize);
+        const grid = $('level-grid');
+        grid.replaceChildren();
+        group.slice(start, start + pageSize).forEach((key, index) => {
+            const number = start + index + 1;
             const btn = document.createElement('button');
             btn.className = 'level-btn';
-            btn.textContent = i;
+            const record = this.records[key];
+            const active = this.key === key;
+            if (active) { btn.classList.add('current'); btn.setAttribute('aria-current', 'true'); }
+            if (record) btn.classList.add('completed');
+            const parts = ['Variant ' + number];
+            if (key === Klotski.classic) parts.push('Hua Rong Dao');
+            if (active) parts.push('actual');
+            if (record) parts.push('superada');
+            if (record?.moves != null) parts.push('rècord de ' + movement(record.moves));
+            btn.title = parts.join(' · ');
+            btn.setAttribute('aria-label', btn.title);
+            const canvas = document.createElement('canvas');
+            canvas.setAttribute('aria-hidden', 'true');
+            drawPreview(canvas, key);
+            btn.append(canvas, String(number));
+            btn.onclick = () => this.select(key);
+            grid.append(btn);
+        });
+        $('level-summary').textContent = fmt.format(group.length) + ' variants · ' + fmt.format(completed) + ' superades';
+        if (group.length === 1) $('level-summary').textContent = '1 variant · ' + (completed ? 'superada' : 'pendent');
+        $('page-indicator').textContent = (this.page + 1) + ' / ' + pages;
+        $('prev-page').disabled = this.page === 0;
+        $('next-page').disabled = this.page + 1 === pages;
+    }
 
-            if (this.completedLevels && this.completedLevels.has(i)) {
-                btn.classList.add('completed');
+    select(key) {
+        $('modal-levels').close();
+        if (this.key !== key || this.won) this.load(key);
+    }
+
+    pendingVariant(depth) {
+        return groups[depth - 1].find(key => !this.records[key]);
+    }
+
+    nextDepth() {
+        for (let d = this.depth + 1; d <= groups.length; d++) {
+            const next = this.pendingVariant(d);
+            if (next) return next;
+        }
+        return null;
+    }
+
+    load(key, session = null) {
+        this.pauseClock();
+        this.cancelDrag();
+        this.key = key;
+        Object.assign(this, locationByKey.get(key));
+        this.cells = Klotski.decode(key);
+        this.history = [];
+        this.elapsed = 0;
+        this.won = false;
+        this.started = false;
+        if (session?.key === key && Array.isArray(session.path)) {
+            for (const entry of session.path) {
+                if (!Array.isArray(entry) || this.won) break;
+                const [id, to] = entry;
+                if (!Number.isInteger(id) || id < 0 || id >= this.cells.length ||
+                    !Klotski.destinations(this.cells, id).includes(to)) break;
+                this.apply(id, to);
             }
-            if (i === this.currentLevel) {
-                btn.classList.add('current');
-            }
-
-            btn.onclick = () => this.selectLevel(i);
-            grid.appendChild(btn);
+            this.elapsed = minimum(session.elapsed, null) ?? 0;
+            this.started = this.history.length > 0 || this.elapsed > 0;
         }
-
-        pageIndicator.textContent = `${this.currentPage + 1} / ${this.totalPages}`;
-        prevBtn.disabled = this.currentPage === 0;
-        nextBtn.disabled = this.currentPage >= this.totalPages - 1;
-
-        // Mostrar dificultat de l'interval
-        const midLevel = Math.floor((start + end) / 2);
-        const diff = getDifficultyInfo(midLevel);
-        diffEl.innerHTML = `<span class="diff-badge">${'⭐'.repeat(Math.min(diff.stars, 5))} ${diff.label}</span>`;
+        this.renderBoard();
+        this.updateStats();
+        this.save();
+        if (this.won) {
+            this.recordWin();
+            this.showWin();
+        } else this.syncClock();
     }
 
-    changePage(delta) {
-        this.currentPage = Math.max(0, Math.min(this.totalPages - 1, this.currentPage + delta));
-        this.renderLevelGrid();
+    save() {
+        write(sessionKey, { key: this.key, elapsed: this.elapsedNow(),
+            path: this.history.map(({ id, to }) => [id, to]) });
     }
 
-    selectLevel(level) {
-        this.currentLevel = level;
-        this.hideModal(this.modalLevels);
-        this.generateLevel(level);
-        this.updateLevelBtn();
-        this.saveProgress();
+    elapsedNow() {
+        return this.elapsed + (this.startedAt == null ? 0 : Math.floor(performance.now() - this.startedAt));
     }
 
-    updateLevelBtn() {
-        this.levelBtn.textContent = this.currentLevel;
+    pauseClock() {
+        if (this.startedAt == null) return;
+        this.elapsed = this.elapsedNow();
+        this.startedAt = null;
+        clearInterval(this.interval);
     }
 
-    // ==========================================
-    // Persistència
-    // ==========================================
-    loadProgress() {
-        const saved = localStorage.getItem('superslide-data');
-        if (saved) {
-            const data = JSON.parse(saved);
-            this.currentLevel = data.level || 1;
-            this.bestTimes = data.bestTimes || {};
-            this.completedLevels = new Set(data.completed || []);
-        } else {
-            this.bestTimes = {};
-            this.completedLevels = new Set();
+    syncClock() {
+        if (!this.started || this.won || document.hidden || document.querySelector('dialog[open]')) {
+            this.pauseClock();
+        } else if (this.startedAt == null) {
+            this.startedAt = performance.now();
+            this.interval = setInterval(() => this.updateTime(), 250);
         }
     }
 
-    saveProgress() {
-        localStorage.setItem('superslide-data', JSON.stringify({
-            level: this.currentLevel,
-            bestTimes: this.bestTimes,
-            completed: Array.from(this.completedLevels)
-        }));
+    updateTime() {
+        $('timer').textContent = formatTime(Math.floor(this.elapsedNow() / 1000));
     }
 
-    // ==========================================
-    // Generació de nivells (des de dades pre-calculades)
-    // ==========================================
-    generateLevel(levelNum) {
-        this.stopTimer();
-        this.timerStarted = false;
-        this.seconds = 0;
-        this.moveCount = 0;
-        this.moveHistory = [];
-        this.updateTimerDisplay();
-        this.updateMovesDisplay();
-
-        // Inicialitzar grid
-        this.grid = Array(ROWS).fill(null).map(() => Array(COLS).fill(null));
-
-        // Crear peces amb la configuració base
-        this.pieces = KLOTSKI_PIECES.map((p, i) => ({
-            id: i,
-            type: p.type,
-            width: p.width,
-            height: p.height,
-            col: 0,
-            row: 0,
-        }));
-
-        // Carregar posicions des de LEVELS_DATA (si existeix)
-        if (typeof LEVELS_DATA !== 'undefined' && LEVELS_DATA[levelNum - 1]) {
-            const levelData = LEVELS_DATA[levelNum - 1];
-            for (let i = 0; i < this.pieces.length && i < levelData.positions.length; i++) {
-                this.pieces[i].col = levelData.positions[i].c;
-                this.pieces[i].row = levelData.positions[i].r;
-            }
-        } else {
-            // Fallback: generar aleatòriament (per si no hi ha dades)
-            this.generateLevelFallback(levelNum);
-        }
-
-        // Col·locar peces a la graella
-        for (const piece of this.pieces) {
-            this.placePieceOnGrid(piece);
-        }
-
-        this.render();
-        console.log(`Nivell ${levelNum} carregat`);
+    updateStats() {
+        this.updateTime();
+        $('moves').textContent = this.history.length;
+        $('optimal').textContent = this.depth;
+        $('btn-undo').disabled = !this.history.length || this.won;
+        $('level-btn').textContent = this.depth + ' · ' + this.variant + ' ▾';
+        $('level-btn').setAttribute('aria-label', 'Nivell ' + this.depth + ', variant ' + this.variant + '. Tria un repte');
     }
 
-    // Generació de backup si no hi ha LEVELS_DATA
-    generateLevelFallback(levelNum) {
-        const seed = levelNum * 31337 + 12345;
-        const random = this.seededRandom(seed);
-
-        // Peça vermella a la sortida
-        const mainPiece = this.pieces[0];
-        mainPiece.col = WIN_POSITION.col;
-        mainPiece.row = WIN_POSITION.row;
-        this.placePieceOnGrid(mainPiece);
-
-        // Col·locar altres peces
-        this.placeRemainingPieces(this.pieces.slice(1), random);
-
-        // Barrejar
-        const shuffleMoves = 50 + levelNum;
-        this.shuffleBoard(shuffleMoves, random);
-
-        // Verificar que no estem ja guanyant
-        if (mainPiece.col === WIN_POSITION.col && mainPiece.row === WIN_POSITION.row) {
-            this.forceMove(mainPiece, random);
-        }
+    renderBoard() {
+        this.board.replaceChildren();
+        const names = { main: 'Peça vermella', vertical: 'Peça blava', horizontal: 'Peça verda', small: 'Peça groga' };
+        Klotski.shapes.forEach(({ type, width, height }, i) => {
+            const button = document.createElement('button');
+            button.className = 'piece ' + type;
+            button.dataset.id = i;
+            button.dataset.name = names[type];
+            button.style.setProperty('--w', width);
+            button.style.setProperty('--h', height);
+            this.board.append(button);
+            this.position(i);
+        });
     }
 
-    placeRemainingPieces(pieces, random) {
-        // Ordenar per mida descendent
-        pieces.sort((a, b) => (b.width * b.height) - (a.width * a.height));
-
-        for (const piece of pieces) {
-            const positions = [];
-
-            // Trobar totes les posicions vàlides
-            for (let r = 0; r <= ROWS - piece.height; r++) {
-                for (let c = 0; c <= COLS - piece.width; c++) {
-                    piece.col = c;
-                    piece.row = r;
-                    if (this.canPlacePiece(piece)) {
-                        positions.push({ col: c, row: r });
-                    }
-                }
-            }
-
-            if (positions.length > 0) {
-                // Escollir posició aleatòria
-                const pos = positions[Math.floor(random() * positions.length)];
-                piece.col = pos.col;
-                piece.row = pos.row;
-                this.placePieceOnGrid(piece);
-            }
-        }
+    position(id, cell = this.cells[id]) {
+        const el = this.board.children[id];
+        const col = cell % 4;
+        const row = Math.floor(cell / 4);
+        el.style.setProperty('--x', col);
+        el.style.setProperty('--y', row);
+        el.setAttribute('aria-label', el.dataset.name + ', fila ' + (row + 1) + ', columna ' + (col + 1));
     }
 
-    canPlacePiece(piece) {
-        if (piece.col < 0 || piece.col + piece.width > COLS) return false;
-        if (piece.row < 0 || piece.row + piece.height > ROWS) return false;
-
-        for (let r = 0; r < piece.height; r++) {
-            for (let c = 0; c < piece.width; c++) {
-                if (this.grid[piece.row + r][piece.col + c] !== null) {
-                    return false;
-                }
-            }
-        }
-        return true;
+    startDrag(event) {
+        const piece = event.target.closest('.piece');
+        if (!piece || !event.isPrimary || event.button !== 0 || this.won || this.drag) return;
+        const id = Number(piece.dataset.id);
+        const gap = parseFloat(getComputedStyle(this.board).columnGap);
+        this.drag = { pointer: event.pointerId, id, x: event.clientX, y: event.clientY,
+            step: (piece.getBoundingClientRect().width + gap) / Klotski.shapes[id].width,
+            legal: Klotski.destinations(this.cells, id), target: this.cells[id] };
+        piece.setPointerCapture(event.pointerId);
+        piece.classList.add('dragging');
     }
 
-    forceMove(piece, random) {
-        const moves = this.getValidMoves(piece);
-        if (moves.length > 0) {
-            const move = moves[Math.floor(random() * moves.length)];
-            this.removePieceFromGrid(piece);
-            piece.col = move.newCol;
-            piece.row = move.newRow;
-            this.placePieceOnGrid(piece);
-        } else {
-            // Moure altre peça primer
-            this.shuffleBoard(5, random);
+    previewDrag(event) {
+        const drag = this.drag;
+        if (!drag || drag.pointer !== event.pointerId) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        const horizontal = Math.abs(dx) > Math.abs(dy);
+        const delta = horizontal ? dx : dy;
+        const step = (horizontal ? 1 : 4) * Math.sign(delta);
+        const count = Math.round(Math.abs(delta) / drag.step);
+        let target = this.cells[drag.id];
+        for (let n = 0; n < count && drag.legal.includes(target + step); n++) target += step;
+        drag.target = target;
+        this.position(drag.id, target);
+    }
+
+    cancelDrag() {
+        if (!this.drag) return;
+        const { id, pointer } = this.drag;
+        this.drag = null;
+        const piece = this.board.children[id];
+        if (piece.hasPointerCapture(pointer)) piece.releasePointerCapture(pointer);
+        piece.classList.remove('dragging');
+        this.position(id);
+    }
+
+    finishDrag(event) {
+        if (this.drag?.pointer !== event.pointerId) return;
+        this.previewDrag(event);
+        const { id, target } = this.drag;
+        this.cancelDrag();
+        this.move(id, target);
+    }
+
+    keyboard(event) {
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[event.key];
+        if (!step || this.won || this.drag || !event.target.matches('.piece')) return;
+        event.preventDefault();
+        const id = Number(event.target.dataset.id);
+        const legal = Klotski.destinations(this.cells, id);
+        let target = this.cells[id];
+        do {
+            if (!legal.includes(target + step)) break;
+            target += step;
+        } while (event.shiftKey);
+        this.move(id, target);
+    }
+
+    apply(id, to) {
+        this.history.push({ id, from: this.cells[id], to });
+        this.cells[id] = to;
+        this.won = this.cells[0] === Klotski.goal;
+    }
+
+    move(id, target) {
+        if (this.won || target === this.cells[id]) return;
+        this.apply(id, target);
+        this.position(id);
+        this.started = true;
+        this.syncClock();
+        this.updateStats();
+        this.save();
+        if (this.won) {
+            this.recordWin();
+            this.showWin();
+            this.launchConfetti();
+            this.playWinSound();
         }
     }
 
-    shuffleBoard(moves, random) {
-        let done = 0;
-        let attempts = 0;
-        const maxAttempts = moves * 20;
-        let lastPieceId = -1;
-
-        while (done < moves && attempts < maxAttempts) {
-            // Obtenir peces amb moviments vàlids
-            const candidates = [];
-            for (const piece of this.pieces) {
-                if (piece.id === lastPieceId) continue; // Evitar moure la mateixa peça
-                const validMoves = this.getValidMoves(piece);
-                if (validMoves.length > 0) {
-                    candidates.push({ piece, moves: validMoves });
-                }
-            }
-
-            if (candidates.length > 0) {
-                const chosen = candidates[Math.floor(random() * candidates.length)];
-                const move = chosen.moves[Math.floor(random() * chosen.moves.length)];
-
-                this.removePieceFromGrid(chosen.piece);
-                chosen.piece.col = move.newCol;
-                chosen.piece.row = move.newRow;
-                this.placePieceOnGrid(chosen.piece);
-
-                lastPieceId = chosen.piece.id;
-                done++;
-            }
-            attempts++;
-        }
+    undo() {
+        if (!this.history.length || this.won) return;
+        this.cancelDrag();
+        const { id, from } = this.history.pop();
+        this.cells[id] = from;
+        this.position(id);
+        this.updateStats();
+        this.save();
     }
 
-    seededRandom(seed) {
-        let s = seed;
-        return () => {
-            s = Math.sin(s * 9999) * 10000;
-            return s - Math.floor(s);
-        };
+    recordWin() {
+        Object.assign(this.records, readRecords());
+        mergeRecord(this.records, this.key, Math.floor(this.elapsed / 1000), this.history.length);
+        write(recordsKey, this.records);
     }
 
-    getValidMoves(piece) {
-        const moves = [];
-        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-
-        for (const [dc, dr] of dirs) {
-            let step = 1;
-            while (step <= 4) {
-                const newCol = piece.col + dc * step;
-                const newRow = piece.row + dr * step;
-
-                this.removePieceFromGrid(piece);
-                const canMove = this.canMovePiece(piece, newCol, newRow);
-                this.placePieceOnGrid(piece);
-
-                if (canMove) {
-                    moves.push({ newCol, newRow });
-                    step++;
-                } else {
-                    break;
-                }
-            }
-        }
-        return moves;
+    showWin() {
+        $('win-title').textContent = this.key === Klotski.classic ? 'Hua Rong Dao superat!' : 'Nivell ' + this.depth + ' · Variant ' + this.variant + ' superada!';
+        $('win-time').textContent = formatTime(Math.floor(this.elapsed / 1000));
+        $('win-moves').textContent = movement(this.history.length);
+        const record = this.records[this.key];
+        $('win-result').textContent = (this.history.length === this.depth ? 'Solució òptima!' : 'Mínim del repte: ' + movement(this.depth) + '.') +
+            ' Millors marques: ' + movement(record.moves) + ' i ' + formatTime(record.time) + '.';
+        $('btn-variant').hidden = !this.pendingVariant(this.depth);
+        $('btn-next').textContent = this.nextDepth() ? 'Nivell següent' : 'Tria un repte';
+        this.show('modal-win');
     }
 
-    canMovePiece(piece, newCol, newRow) {
-        if (newCol < 0 || newCol + piece.width > COLS) return false;
-        if (newRow < 0 || newRow + piece.height > ROWS) return false;
-
-        for (let r = 0; r < piece.height; r++) {
-            for (let c = 0; c < piece.width; c++) {
-                const occ = this.grid[newRow + r][newCol + c];
-                if (occ !== null && occ !== piece.id) return false;
-            }
-        }
-        return true;
-    }
-
-    removePieceFromGrid(piece) {
-        for (let r = 0; r < piece.height; r++) {
-            for (let c = 0; c < piece.width; c++) {
-                const row = piece.row + r;
-                const col = piece.col + c;
-                if (row >= 0 && row < ROWS && col >= 0 && col < COLS) {
-                    if (this.grid[row][col] === piece.id) {
-                        this.grid[row][col] = null;
-                    }
-                }
-            }
-        }
-    }
-
-    placePieceOnGrid(piece) {
-        for (let r = 0; r < piece.height; r++) {
-            for (let c = 0; c < piece.width; c++) {
-                this.grid[piece.row + r][piece.col + c] = piece.id;
-            }
-        }
-    }
-
-    // ==========================================
-    // Renderització
-    // ==========================================
-    render() {
-        this.boardEl.innerHTML = '';
-        this.boardEl.classList.add('loading');
-
-        // Llegir la mida real del taulell renderitzat pel CSS
-        const boardRect = this.boardEl.getBoundingClientRect();
-        const boardWidth = boardRect.width;
-        const boardHeight = boardRect.height;
-
-        // El taulell és: width = 4*cell + 3*gap + 2*padding
-        //               height = 5*cell + 4*gap + 2*padding
-        // Amb padding = 3px fix
-        const padding = 3;
-
-        // Calcular cell i gap a partir de la mida del taulell
-        // Assumint que gap ≈ cell * 0.04 (proporció petita)
-        // width - 2*padding = 4*cell + 3*gap ≈ 4*cell + 3*(cell*0.04) = cell * 4.12
-        const innerWidth = boardWidth - 2 * padding;
-        const innerHeight = boardHeight - 2 * padding;
-
-        // cell = innerWidth / (4 + 3*gapRatio) on gapRatio ≈ 0.035
-        // Fem servir la relació height/width per ser precisos
-        // innerWidth = 4*cell + 3*gap
-        // innerHeight = 5*cell + 4*gap
-        // Resolent: gap = (5*innerWidth - 4*innerHeight) / (3*5 - 4*4) = (5*innerWidth - 4*innerHeight) / (15-16) 
-        // Però això pot donar negatiu, així que usem una aproximació més simple
-
-        // Aproximació: gap és petit respecte cell
-        const cellSize = innerWidth / 4.15; // 4 cells + 3 petits gaps
-        const gap = (innerWidth - 4 * cellSize) / 3;
-
-        for (const piece of this.pieces) {
-            const el = document.createElement('div');
-            el.className = `piece ${piece.type}`;
-            el.dataset.id = piece.id;
-
-            const width = piece.width * cellSize + (piece.width - 1) * gap;
-            const height = piece.height * cellSize + (piece.height - 1) * gap;
-            el.style.width = `${width}px`;
-            el.style.height = `${height}px`;
-
-            // Posició amb padding idèntic als 4 costats
-            el.style.left = `${padding + piece.col * (cellSize + gap)}px`;
-            el.style.top = `${padding + piece.row * (cellSize + gap)}px`;
-
-            el.style.animationDelay = `${piece.id * 0.03}s`;
-
-            el.onmousedown = (e) => this.startDrag(e, piece);
-            el.ontouchstart = (e) => this.startDrag(e, piece);
-
-            this.boardEl.appendChild(el);
-        }
-
-        // Guardar mides per a drag
-        this._cellSize = cellSize;
-        this._gap = gap;
-        this._padding = padding;
-
-        document.onmousemove = (e) => this.onDrag(e);
-        document.onmouseup = () => this.endDrag();
-        document.ontouchmove = (e) => this.onDrag(e);
-        document.ontouchend = () => this.endDrag();
-
-        setTimeout(() => this.boardEl.classList.remove('loading'), 50);
-    }
-
-    // Usar valors calculats durant render
-    getCellSize() {
-        return this._cellSize || 70;
-    }
-
-    getGap() {
-        return this._gap || 3;
-    }
-
-    getBoardPadding() {
-        return this._padding || 3;
-    }
-
-    // ==========================================
-    // Drag & Drop
-    // ==========================================
-    startDrag(e, piece) {
-        e.preventDefault();
-
-        if (!this.timerStarted) {
-            this.startTimer();
-            this.timerStarted = true;
-        }
-
-        this.dragging = piece;
-        this.pieceStartCol = piece.col;
-        this.pieceStartRow = piece.row;
-
-        const point = e.touches ? e.touches[0] : e;
-        this.dragStartX = point.clientX;
-        this.dragStartY = point.clientY;
-
-        const el = this.boardEl.querySelector(`[data-id="${piece.id}"]`);
-        if (el) el.classList.add('dragging');
-    }
-
-    onDrag(e) {
-        if (!this.dragging) return;
-        e.preventDefault();
-
-        const point = e.touches ? e.touches[0] : e;
-        const dx = point.clientX - this.dragStartX;
-        const dy = point.clientY - this.dragStartY;
-
-        const cellSize = this.getCellSize();
-        const gap = this.getGap();
-        const step = cellSize + gap;
-
-        let newCol = this.pieceStartCol;
-        let newRow = this.pieceStartRow;
-
-        if (Math.abs(dx) > Math.abs(dy)) {
-            newCol = this.pieceStartCol + Math.round(dx / step);
-        } else {
-            newRow = this.pieceStartRow + Math.round(dy / step);
-        }
-
-        const valid = this.findValidPosition(this.dragging, newCol, newRow);
-
-        const el = this.boardEl.querySelector(`[data-id="${this.dragging.id}"]`);
-        if (el) {
-            const bp = this.getBoardPadding();
-            el.style.left = `${bp + valid.col * step}px`;
-            el.style.top = `${bp + valid.row * step}px`;
-        }
-    }
-
-    findValidPosition(piece, targetCol, targetRow) {
-        const dc = Math.sign(targetCol - this.pieceStartCol);
-        const dr = Math.sign(targetRow - this.pieceStartRow);
-
-        let validCol = this.pieceStartCol;
-        let validRow = this.pieceStartRow;
-
-        if (dc !== 0 && dr === 0) {
-            let col = this.pieceStartCol;
-            while (true) {
-                const next = col + dc;
-                this.removePieceFromGrid(piece);
-                const ok = this.canMovePiece(piece, next, this.pieceStartRow);
-                this.placePieceOnGrid(piece);
-                if (ok) {
-                    col = next;
-                    validCol = col;
-                    if ((dc > 0 && col >= targetCol) || (dc < 0 && col <= targetCol)) break;
-                } else break;
-            }
-        }
-
-        if (dr !== 0 && dc === 0) {
-            let row = this.pieceStartRow;
-            while (true) {
-                const next = row + dr;
-                this.removePieceFromGrid(piece);
-                const ok = this.canMovePiece(piece, this.pieceStartCol, next);
-                this.placePieceOnGrid(piece);
-                if (ok) {
-                    row = next;
-                    validRow = row;
-                    if ((dr > 0 && row >= targetRow) || (dr < 0 && row <= targetRow)) break;
-                } else break;
-            }
-        }
-
-        return { col: validCol, row: validRow };
-    }
-
-    endDrag() {
-        if (!this.dragging) return;
-
-        const piece = this.dragging;
-        const el = this.boardEl.querySelector(`[data-id="${piece.id}"]`);
-
-        const cellSize = this.getCellSize();
-        const gap = this.getGap();
-        const step = cellSize + gap;
-
-        const left = parseFloat(el.style.left);
-        const top = parseFloat(el.style.top);
-        const bp = this.getBoardPadding();
-
-        const newCol = Math.round((left - bp) / step);
-        const newRow = Math.round((top - bp) / step);
-
-        if (newCol !== piece.col || newRow !== piece.row) {
-            this.moveHistory.push({
-                pieceId: piece.id,
-                fromCol: piece.col,
-                fromRow: piece.row,
-                toCol: newCol,
-                toRow: newRow
-            });
-
-            this.removePieceFromGrid(piece);
-            piece.col = newCol;
-            piece.row = newRow;
-            this.placePieceOnGrid(piece);
-
-            this.moveCount++;
-            this.updateMovesDisplay();
-
-            this.checkWin();
-        }
-
-        const bpFinal = this.getBoardPadding();
-        el.style.left = `${bpFinal + piece.col * step}px`;
-        el.style.top = `${bpFinal + piece.row * step}px`;
-        el.classList.remove('dragging');
-
-        this.dragging = null;
-    }
-
-    // ==========================================
-    // Victòria
-    // ==========================================
-    checkWin() {
-        const main = this.pieces[0];
-        if (main.col === WIN_POSITION.col && main.row === WIN_POSITION.row) {
-            this.onWin();
-        }
-    }
-
-    onWin() {
-        this.stopTimer();
-
-        // Guardar rècord
-        this.completedLevels.add(this.currentLevel);
-        const key = `l${this.currentLevel}`;
-        if (!this.bestTimes[key] || this.seconds < this.bestTimes[key]) {
-            this.bestTimes[key] = this.seconds;
-        }
-        this.saveProgress();
-
-        // Efecte visual
-        const mainEl = this.boardEl.querySelector('.piece.main');
-        if (mainEl) mainEl.classList.add('winning');
-
-        this.launchConfetti();
-        this.playWinSound();
-
-        setTimeout(() => {
-            document.getElementById('win-title').textContent = `🎉 Nivell ${this.currentLevel}!`;
-            document.getElementById('win-time').textContent = `⏱️ ${this.formatTime(this.seconds)}`;
-            document.getElementById('win-moves').textContent = `📊 ${this.moveCount} mov.`;
-            this.showModal(this.modalWin);
-        }, 400);
-    }
-
-    // ==========================================
-    // Confetti i so
-    // ==========================================
     launchConfetti() {
         const container = document.getElementById('confetti');
         container.innerHTML = '';
@@ -728,92 +434,7 @@ class SuperSlideGame {
         } catch (e) { }
     }
 
-    // ==========================================
-    // Timer i UI
-    // ==========================================
-    startTimer() {
-        this.seconds = 0;
-        this.updateTimerDisplay();
-        this.timerInterval = setInterval(() => {
-            this.seconds++;
-            this.updateTimerDisplay();
-        }, 1000);
-    }
 
-    stopTimer() {
-        if (this.timerInterval) {
-            clearInterval(this.timerInterval);
-            this.timerInterval = null;
-        }
-    }
-
-    formatTime(s) {
-        return `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
-    }
-
-    updateTimerDisplay() {
-        this.timerEl.textContent = this.formatTime(this.seconds);
-    }
-
-    updateMovesDisplay() {
-        this.movesEl.textContent = this.moveCount;
-    }
-
-    // ==========================================
-    // Controls
-    // ==========================================
-    undo() {
-        if (this.moveHistory.length === 0) return;
-
-        const last = this.moveHistory.pop();
-        const piece = this.pieces.find(p => p.id === last.pieceId);
-
-        if (piece) {
-            this.removePieceFromGrid(piece);
-            piece.col = last.fromCol;
-            piece.row = last.fromRow;
-            this.placePieceOnGrid(piece);
-
-            const cellSize = this.getCellSize();
-            const gap = this.getGap();
-            const step = cellSize + gap;
-            const bp = this.getBoardPadding();
-
-            const el = this.boardEl.querySelector(`[data-id="${piece.id}"]`);
-            el.style.left = `${bp + piece.col * step}px`;
-            el.style.top = `${bp + piece.row * step}px`;
-
-            this.moveCount--;
-            this.updateMovesDisplay();
-        }
-    }
-
-    resetLevel() {
-        this.generateLevel(this.currentLevel);
-    }
-
-    nextLevel() {
-        this.hideModal(this.modalWin);
-        this.currentLevel = Math.min(this.currentLevel + 1, TOTAL_LEVELS);
-        this.saveProgress();
-        this.generateLevel(this.currentLevel);
-        this.updateLevelBtn();
-    }
-
-    replayLevel() {
-        this.hideModal(this.modalWin);
-        this.resetLevel();
-    }
 }
 
-// Init
-document.addEventListener('DOMContentLoaded', () => {
-    window.game = new SuperSlideGame();
-});
-
-// Resize
-window.addEventListener('resize', () => {
-    if (window.game && window.game.pieces) {
-        window.game.render();
-    }
-});
+document.addEventListener('DOMContentLoaded', () => { window.game = new SuperSlideGame(); });

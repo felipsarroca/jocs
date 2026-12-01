@@ -3,13 +3,13 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f0c29">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>Puzzle de Klotski</title>
+  <title>Klotski</title>
   <meta name="description"
-    content="Joc de trencaclosques Klotski amb 1000 nivells únics. Mou les peces per fer arribar la peça vermella a la sortida.">
+    content="Juga a tots els reptes diferents del Klotski clàssic, ordenats pel mínim de moviments fins a la sortida.">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,11 +21,11 @@
   <div class="page">
     <main class="game-wrapper">
       <header class="header">
-        <h1>Puzzle de Klotski</h1>
+        <h1>Klotski</h1>
         <div class="stats-row">
           <div class="stat">
-            <span class="label">Nivell</span>
-            <button class="value clickable" id="level-btn" title="Escollir nivell">1</button>
+            <span class="label">Nivell · variant</span>
+            <button class="value clickable" id="level-btn" title="Tria un repte" aria-haspopup="dialog">1 · 1 ▾</button>
           </div>
           <div class="stat">
             <span class="label">Temps</span>
@@ -35,7 +35,8 @@
             <span class="label">Moviments</span>
             <span class="value" id="moves">0</span>
           </div>
-          <button class="btn-icon" id="btn-howto" title="Instruccions">❓</button>
+          <div class="stat"><span class="label">Mínim</span><span class="value" id="optimal">1</span></div>
+          <button class="btn-icon" id="btn-howto" aria-label="Instruccions" title="Instruccions">?</button>
         </div>
       </header>
 
@@ -64,56 +65,65 @@
   </div>
 
   <!-- Modal instruccions -->
-  <div class="modal" id="modal-howto" aria-hidden="true">
+  <dialog class="modal" id="modal-howto" aria-labelledby="howto-title">
     <div class="modal__card">
-      <h2>Com es juga</h2>
+      <h2 id="howto-title">Com es juga</h2>
       <ol>
         <li>Mou les peces <strong>arrossegant-les</strong> en línia recta.</li>
         <li>L'objectiu és portar la <strong>peça vermella</strong> fins a la sortida inferior.</li>
-        <li>Només hi ha 2 espais lliures - planifica bé!</li>
+        <li>Cada lliscament compta com un moviment, encara que avanci dues caselles.</li>
+        <li>Amb el teclat, tria una peça amb Tab i mou-la amb les fletxes. Maj + fletxa la fa lliscar fins al topall.</li>
+        <li>El nivell indica el mínim de moviments. Toca el número per triar una altra variant o jugar al clàssic.</li>
       </ol>
       <div class="modal__actions">
         <button class="btn" id="btn-start">Entesos!</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- Modal selector de nivell -->
-  <div class="modal" id="modal-levels" aria-hidden="true">
+  <dialog class="modal" id="modal-levels" aria-labelledby="levels-title">
     <div class="modal__card modal__card--wide">
-      <h2>Escull un nivell</h2>
-      <div class="level-nav">
-        <button class="btn-nav" id="prev-page">◀</button>
-        <span id="page-indicator">1 / 20</span>
-        <button class="btn-nav" id="next-page">▶</button>
+      <h2 id="levels-title">Tria un repte</h2>
+      <div class="level-picker">
+        <label for="depth">Nivell</label>
+        <select id="depth"></select>
+        <button class="btn ghost" id="btn-classic">Hua Rong Dao</button>
       </div>
+      <p class="level-summary" id="level-summary"></p>
       <div class="level-grid" id="level-grid"></div>
-      <div class="level-difficulty" id="level-difficulty">
-        <span class="diff-badge">⭐ Fàcil</span>
+      <div class="level-nav">
+        <button class="btn-nav" id="prev-page" aria-label="Pàgina anterior">◀</button>
+        <span id="page-indicator" aria-live="polite"></span>
+        <button class="btn-nav" id="next-page" aria-label="Pàgina següent">▶</button>
       </div>
       <div class="modal__actions">
         <button class="btn ghost" id="btn-close-levels">Tanca</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- Modal victòria -->
-  <div class="modal" id="modal-win" aria-hidden="true">
+  <dialog class="modal" id="modal-win" aria-labelledby="win-title">
     <div class="modal__card">
       <h2 id="win-title">🎉 Superat!</h2>
       <p class="win-stats">
         <span id="win-time">⏱️ 00:00</span>
         <span id="win-moves">📊 0 mov.</span>
       </p>
+      <p class="win-result" id="win-result"></p>
       <div class="modal__actions">
-        <button class="btn" id="btn-next">Següent ▶</button>
-        <button class="btn ghost" id="btn-replay">Repetir</button>
+        <button class="btn" id="btn-next">Nivell següent</button>
+        <button class="btn ghost" id="btn-variant">Altra variant</button>
+        <button class="btn ghost" id="btn-replay">Torna-hi</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <div id="confetti"></div>
 
+  <script src="klotski-rules.js"></script>
+  <script src="legacy-levels.js"></script>
   <script src="levels-data.js"></script>
   <script src="game.js" defer></script>
 </body>

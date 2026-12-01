@@ -39,10 +39,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         icon: 'Sudoku/favicon.svg'
                     },
                     {
-                        name: "Puzzle de Klotski",
+                        name: "Klotski",
                         path: 'https://ja.cat/klotski',
                         category: 'Jocs de lògica',
-                        description: "Mou les peces lliscants per alliberar la peça vermella fins a la sortida. Inclou 400 nivells amb dificultat progressiva.",
+                        description: "Fes arribar la peça vermella a la sortida. Tria entre 101 nivells i 23.623 reptes ordenats pel mínim de moviments.",
                         icon: 'Klotski/favicon.png'
                     },
                     {

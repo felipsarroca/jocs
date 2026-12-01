@@ -1,108 +1,64 @@
-# 🧩 Puzzle de Klotski
+# Klotski
 
-Un joc de trencaclosques clàssic implementat en HTML5, CSS3 i JavaScript pur.
+Joc de lliscament en una graella de 4 × 5. Mou la peça vermella fins a la
+sortida inferior. Cada nivell correspon al nombre exacte de lliscaments que
+necessita la variant per arribar-hi en una solució òptima.
 
-## 📖 Descripció
+## Nivells
 
-El **Puzzle de Klotski** (també conegut com **Hua Rong Dao** en xinès) és un dels trencaclosques lliscants més famosos del món. L'objectiu és moure la peça vermella 2×2 fins a la sortida situada a la part inferior central del taulell.
+El catàleg cobreix totes les configuracions legals resolubles del joc clàssic.
+L'enumeració completa troba 65.880 taulers legals, 11.926 posicions sense
+camí cap a la sortida i 6.795 posicions ja resoltes. Després d'excloure
+simetries horitzontals, hi ha **23.623 reptes**, distribuïts pels nivells
+d'1 a 101. Cada nivell del selector ofereix variants amb el mateix mínim.
+El repte clàssic Hua Rong Dao, resoluble en 90 lliscaments amb les regles del
+joc, forma part del nivell 90.
 
-## 🎮 Com jugar
+Cada peça intercanviable manté el seu tipus. Dins d'un mateix tipus, la
+identitat individual de les peces equivalents no defineix un repte nou.
+Tampoc no es compten dues vegades els reflexos esquerra-dreta.
 
-1. **Objectiu**: Porta la peça vermella (2×2) fins a la sortida (marcada amb "SORTIDA")
-2. **Moviment**: Arrossega les peces amb el ratolí o el dit (dispositius tàctils)
-3. **Regla**: Les peces només es poden moure horitzontalment o verticalment
-4. **Repte**: Intenta resoldre cada nivell amb el mínim de moviments possible
+## Controls
 
-## 🧱 Tipus de peces
+- Arrossega una peça amb el ratolí o el dit. Cada lliscament recte és un
+  moviment, encara que recorri diverses caselles.
+- Amb el teclat, fes Tab fins a una peça i prem una fletxa. Majúscules més
+  una fletxa la fa lliscar fins a la casella més llunyana disponible.
+- Desfés l'últim moviment, reinicia el repte o obre el selector per escollir
+  un altre nivell, una altra variant o el Hua Rong Dao clàssic.
 
-| Peça | Mida | Color | Quantitat |
-|------|------|-------|-----------|
-| Cao Cao (Principal) | 2×2 | 🟥 Vermell | 1 |
-| Generals | 1×2 | 🟦 Blau | 4 |
-| Guan Yu | 2×1 | 🟩 Verd | 1 |
-| Soldats | 1×1 | 🟨 Groc | 4 |
+El joc desa automàticament la partida actual i les millors marques locals.
+Migra el nivell, les marques i els reptes superats de la versió anterior.
+Cada variant es registra amb la seva configuració, de manera que les seves
+reflexions comparteixen el mateix repte.
 
-## 📊 Nivells de dificultat
+## Regenerar i comprovar el catàleg
 
-El joc inclou **400 nivells únics** ordenats per dificultat real (nombre mínim de moviments necessaris):
+Cal Node.js. El generador enumera els taulers legals i aplica una cerca BFS
+des de totes les posicions resoltes. L'ordre de les variants és reproduïble.
 
-| Nivells | Moviments | Dificultat |
-|---------|-----------|------------|
-| 1-60 | 5-8 | ⭐ Fàcil |
-| 61-120 | 9-12 | ⭐⭐ Fàcil+ |
-| 121-180 | 13-18 | ⭐⭐⭐ Normal |
-| 181-240 | 19-30 | ⭐⭐⭐⭐ Difícil |
-| 241-300 | 31-49 | ⭐⭐⭐⭐⭐ Expert |
-| 301-399 | Variable | 🔥 Mestre |
-| **400** | **90** | **👑 Hua Rong Dao** |
-
-> ℹ️ El nivell 400 és la configuració clàssica xinesa "Hua Rong Dao" que requereix 90 moviments per resoldre.
-
-## ✨ Característiques
-
-- ✅ **400 nivells únics** generats i verificats amb solucionador BFS
-- ✅ **Sense nivells impossibles** - tots estan garantits solucionables
-- ✅ **Dificultat progressiva** - ordenats per nombre de moviments
-- ✅ **Selector de nivells** visual amb paginació
-- ✅ **Cronòmetre** i comptador de moviments
-- ✅ **Funció desfer** - corregeix els teus errors
-- ✅ **Disseny responsive** - funciona en mòbil i escriptori
-- ✅ **Animacions** i efectes visuals moderns
-- ✅ **Confetti** i so de victòria
-- ✅ **Persistència** - el progrés es guarda automàticament
-
-## 🚀 Instal·lació
-
-No cal instal·lació! Simplement obre el fitxer `index.html` en un navegador modern.
-
-```bash
-# Clonar el repositori (si és a GitHub)
-git clone https://github.com/el-teu-usuari/puzzle-klotski.git
-
-# Obrir el joc
-start index.html  # Windows
-open index.html   # macOS
+```sh
+node generate-levels.js
+node generate-levels.js --check
+node --test catalogue.test.js
 ```
 
-## 📁 Estructura de fitxers
+Obre `index.html` en un navegador o serveix aquesta carpeta amb un servidor
+HTTP local.
 
-```
-SuperSlide/
-├── index.html          # Estructura HTML
-├── styles.css          # Estils CSS
-├── game.js             # Lògica del joc
-├── levels-data.js      # 400 nivells pre-calculats
-├── generate-levels.js  # Script per generar nivells (Node.js)
-├── favicon.svg         # Icona del navegador
-├── cc-license.png      # Imatge de llicència CC
-├── nivells-klotski.csv # Taula Excel amb tots els nivells
-└── README.md           # Aquest fitxer
-```
+## Fitxers
 
-## 🛠️ Tecnologies
+- `klotski-rules.js` defineix la graella, els moviments, la simetria i els
+  tipus de peça.
+- `generate-levels.js` enumera els taulers i construeix el catàleg.
+- `levels-data.js` és el catàleg generat compacte.
+- `legacy-levels.js` relaciona els números de l'edició anterior amb els
+  seus taulers per conservar el progrés.
+- `game.js` implementa el joc, els controls i l'emmagatzematge.
+- `catalogue.test.js` comprova independentment la cobertura i els mínims.
 
-- **HTML5** - Estructura
-- **CSS3** - Estils moderns (gradients, animacions, flexbox, grid)
-- **JavaScript ES6+** - Lògica del joc
-- **Web Audio API** - Sons de victòria
-- **LocalStorage** - Persistència de dades
+## Crèdits
 
-## 📱 Compatibilitat
-
-- ✅ Chrome, Firefox, Safari, Edge
-- ✅ Dispositius tàctils (mòbils i tablets)
-- ✅ Responsive design
-
-## 📄 Llicència
-
-Obra sota llicència **CC BY-NC-SA 4.0** (Creative Commons Reconeixement-NoComercial-CompartirIgual 4.0 Internacional)
-
-## 👤 Autor
-
-**Felip Sarroca** - [ja.cat/felipsarroca](https://ja.cat/felipsarroca)
-
-Joc creat amb l'assistència de la IA.
-
----
-
-*Gaudeix resolent els puzzles!* 🎉
+Felip Sarroca. El joc es distribueix amb llicència CC BY-NC-SA 4.0.
+La interfície no envia dades a servidors: les partides i els rècords es
+guarden localment al navegador.

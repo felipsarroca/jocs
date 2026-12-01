@@ -44,8 +44,7 @@
 
 html,
 body {
-    height: 100%;
-    overflow: hidden;
+    min-height: 100%;
 }
 
 body {
@@ -62,8 +61,8 @@ body {
    ========================================== */
 .page {
     width: 100%;
-    height: 100vh;
-    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -74,6 +73,7 @@ body {
 
 /* Wrapper que agrupa tot amb l'ample del taulell */
 .game-wrapper {
+    margin-block: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -114,6 +114,11 @@ body {
 .stat {
     text-align: center;
     flex: 1;
+}
+
+.stat:first-child {
+    flex: 1.65;
+    white-space: nowrap;
 }
 
 .stat .label {
@@ -176,6 +181,7 @@ body {
 }
 
 .board {
+    column-gap: var(--gap);
     width: var(--board-width);
     height: calc(5 * var(--cell) + 4 * var(--gap) + 2 * var(--board-padding));
     padding: var(--board-padding);
@@ -262,6 +268,12 @@ body {
    Peces
    ========================================== */
 .piece {
+    width: calc(var(--w) * (var(--cell) + var(--gap)) - var(--gap));
+    height: calc(var(--h) * (var(--cell) + var(--gap)) - var(--gap));
+    left: calc(var(--board-padding) + var(--x) * (var(--cell) + var(--gap)));
+    top: calc(var(--board-padding) + var(--y) * (var(--cell) + var(--gap)));
+    border: 0;
+    padding: 0;
     position: absolute;
     border-radius: calc(var(--radius) - 2px);
     cursor: grab;
@@ -360,7 +372,6 @@ body {
     justify-content: center;
     gap: 0.5rem;
     flex-shrink: 0;
-    margin-top: auto;
     padding-bottom: max(env(safe-area-inset-bottom, 0), 4px);
 }
 
@@ -392,40 +403,29 @@ body {
 /* ==========================================
    Modals
    ========================================== */
-.modal {
-    position: fixed;
-    inset: 0;
+.modal::backdrop {
     background: rgba(0, 0, 0, 0.85);
     backdrop-filter: blur(8px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    opacity: 0;
-    visibility: hidden;
-    transition: all var(--transition);
-    padding: 1rem;
 }
 
-.modal[aria-hidden="false"] {
-    opacity: 1;
-    visibility: visible;
+.modal {
+    margin: auto;
+    border: 0;
+    border-radius: 12px;
+    color: var(--clr-text);
+    background: #16213e;
+    width: min(390px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
 }
 
 .modal__card {
     background: linear-gradient(135deg, #1e3a5f, #16213e);
     padding: clamp(1rem, 3vh, 1.5rem);
     border-radius: calc(var(--radius) * 1.5);
-    max-width: 340px;
     width: 100%;
     text-align: center;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-    transform: scale(0.9);
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.modal[aria-hidden="false"] .modal__card {
-    transform: scale(1);
 }
 
 .modal__card h2 {
@@ -448,6 +448,7 @@ body {
 
 .modal__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.6rem;
     justify-content: center;
 }
@@ -465,8 +466,29 @@ body {
 }
 
 /* Modal nivells */
-.modal__card--wide {
-    max-width: 380px;
+.level-picker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+}
+
+.level-picker select {
+    font: inherit;
+    color-scheme: dark;
+    background: #182c49;
+    color: var(--clr-text);
+    border: 1px solid #536781;
+    border-radius: 6px;
+    padding: 0.35rem;
+}
+
+.level-summary, .win-result {
+    margin: 0.6rem 0;
+    font-size: 0.85rem;
+    color: #d3dbe7;
 }
 
 .level-nav {
@@ -509,7 +531,7 @@ body {
 
 .level-grid {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     column-gap: 4px;
     row-gap: 6px;
     margin-bottom: 0.4rem;
@@ -517,8 +539,12 @@ body {
 }
 
 .level-btn {
-    width: 44px;
-    height: 44px;
+    width: 100%;
+    min-height: 58px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
     border: none;
     border-radius: 4px;
     background: var(--clr-surface);
@@ -546,7 +572,7 @@ body {
     position: absolute;
     top: 1px;
     right: 2px;
-    font-size: 0.45rem;
+    font-size: 0.8rem;
     color: #58d68d;
 }
 
@@ -555,17 +581,21 @@ body {
     box-shadow: 0 0 10px rgba(255, 107, 129, 0.5);
 }
 
-.level-difficulty {
-    margin-bottom: 0.6rem;
+.level-btn canvas {
+    width: 28px;
+    height: 35px;
+    background: #11152a;
 }
 
-.diff-badge {
-    display: inline-block;
-    padding: 0.2rem 0.5rem;
-    border-radius: 12px;
-    font-size: 0.65rem;
-    font-weight: 600;
-    background: var(--clr-surface);
+:focus-visible {
+    outline: 3px solid #fff1ae;
+    outline-offset: 1px;
+    z-index: 2;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 /* ==========================================
@@ -611,10 +641,6 @@ body {
     }
 }
 
-.board:not(.loading) .piece {
-    animation: pieceAppear 0.2s ease-out forwards;
-}
-
 .piece.winning {
     animation: glow 0.5s ease-out;
 }
@@ -644,11 +670,17 @@ body {
     }
 }
 
-@media (min-width: 768px) and (min-height: 700px) {
+@media (min-width: 600px) {
     :root {
-        --cell: 88px;
-        --gap: 5px;
+        --cell: clamp(43px, calc((100dvh - 285px) / 5), 88px);
+        --gap: clamp(3px, 0.6vh, 5px);
     }
+}
+
+@media (min-width: 600px) and (max-height: 700px) {
+    :root { --section-gap: 9px; }
+    .header h1 { font-size: 1.6rem; }
+    .stat .value { font-size: 0.95rem; }
 }
 
 @media (hover: none) and (pointer: coarse) {
