@@ -53,7 +53,7 @@ Tots els taulers es generen de manera instantània (< 2 ms) i tenen **solució �
 
 ## Crèdits i llicència
 
-Aplicació creada per [Felip Sarroca](https://ja.cat/felipsarroca) amb assistència de la IA.
+Joc creat per [Felip Sarroca](https://ja.cat/felipsarroca) amb assistència de la IA.
 
 Aquesta obra té una llicència doble (vegeu [`LICENSE`](LICENSE)):
 - **Codi (HTML, CSS i JavaScript):** [GNU AGPLv3 o posterior](LICENSE)
