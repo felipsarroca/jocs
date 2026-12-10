@@ -1,31 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Slither Link">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="SlitherLink">
   <defs>
-    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#007BFF"/>
-      <stop offset="100%" stop-color="#6f42c1"/>
+    <linearGradient id="loopGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3563e9"/>
+      <stop offset="100%" stop-color="#5b46e5"/>
     </linearGradient>
   </defs>
-  <!-- punts de la graella -->
-  <g fill="#aaa">
-    <circle cx="12" cy="12" r="2"/>
-    <circle cx="24" cy="12" r="2"/>
-    <circle cx="36" cy="12" r="2"/>
-    <circle cx="48" cy="12" r="2"/>
-    <circle cx="12" cy="24" r="2"/>
-    <circle cx="24" cy="24" r="2"/>
-    <circle cx="36" cy="24" r="2"/>
-    <circle cx="48" cy="24" r="2"/>
-    <circle cx="12" cy="36" r="2"/>
-    <circle cx="24" cy="36" r="2"/>
-    <circle cx="36" cy="36" r="2"/>
-    <circle cx="48" cy="36" r="2"/>
-    <circle cx="12" cy="48" r="2"/>
-    <circle cx="24" cy="48" r="2"/>
-    <circle cx="36" cy="48" r="2"/>
-    <circle cx="48" cy="48" r="2"/>
+  <!-- Fons clar arrodonit per garantir llegibilitat a 16 px en pestanyes clares i fosques -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#f5f8ff" stroke="#dbe5fb" stroke-width="2"/>
+  <!-- Interior suau del bucle tancat -->
+  <path d="M11 11 H53 V39 H25 V53 H11 Z" fill="rgba(53, 99, 233, 0.13)"/>
+  <!-- Punts inactius centrats exactament (11, 25, 39, 53 -> marge 11 als 4 costats) -->
+  <g fill="#94a3b8">
+    <circle cx="39" cy="53" r="2.4"/>
+    <circle cx="53" cy="53" r="2.4"/>
+    <circle cx="25" cy="25" r="2.2"/>
   </g>
-  <!-- bucle tancat -->
-  <path d="M12 12 H48 V36 H24 V48 H12 Z"
-        fill="none" stroke="url(#grad)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Bucle tancat continu i centrat -->
+  <path d="M11 11 H53 V39 H25 V53 H11 Z"
+        fill="none" stroke="url(#loopGrad)" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
-

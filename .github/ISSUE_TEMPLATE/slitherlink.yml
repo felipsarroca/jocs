@@ -1,0 +1,48 @@
+name: SlitherLink
+description: Comunica un error o proposa una millora per al joc «SlitherLink».
+title: "[SlitherLink] "
+labels: ["SlitherLink"]
+body:
+  - type: dropdown
+    id: tipus
+    attributes:
+      label: Tipus
+      options:
+        - Error
+        - Suggeriment
+        - Dubte
+    validations:
+      required: true
+  - type: textarea
+    id: descripcio
+    attributes:
+      label: Descripció
+      description: Explica què passa o què t'agradaria millorar.
+      placeholder: Escriu-hi el detall...
+    validations:
+      required: true
+  - type: dropdown
+    id: nivell
+    attributes:
+      label: Nivell de dificultat
+      options:
+        - Molt fàcil (4×4)
+        - Fàcil (5×5)
+        - Normal (7×7)
+        - Difícil (9×9)
+        - Molt difícil (11×11)
+        - No aplica
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos per reproduir-ho
+      description: Omple-ho només si es tracta d'un error.
+      placeholder: |
+        1. Obro...
+        2. Clico o toco...
+        3. Veig...
+  - type: input
+    id: dispositiu
+    attributes:
+      label: Dispositiu i navegador
+      placeholder: Ordinador amb Chrome, Chromebook, mòbil Android, iPhone amb Safari...

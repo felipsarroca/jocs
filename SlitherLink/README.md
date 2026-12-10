@@ -1,85 +1,60 @@
-# Slither Link
+# SlitherLink
 
-## Resum ràpid
+Joc de lògica clàssic en català jugable directament al navegador, tant en ordinador i Chromebook com en mòbil i tauleta, sense dependències ni compilació.
 
-- Joc de trencaclosques tipus Slither Link jugable al navegador.
-- Sense dependències ni compilació: obre `index.html` i juga.
-- Dificultats: molt fàcil, fàcil, normal, difícil i molt difícil.
-- Controls: clic esquerre (traç), clic dret (marcar X/descartar), botons d’ajuda.
-- Aplicació realitzada per Felip Sarroca amb l'assistència de la IA.
-- Llicència: CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/deed.ca
+- **Enllaç directe:** https://ja.cat/slither
+- **Codi font:** https://github.com/felipsarroca/jocs/tree/main/SlitherLink
 
-## Descripció
+## En què consisteix
 
-Slither Link és un trencaclosques l’objectiu del qual és dibuixar un únic **bucle tancat** que passi per les arestes d’una graella. Els números dins d’algunes cel·les indiquen quantes de les seves quatre arestes formen part del bucle. No es poden crear bifurcacions ni segments solts: el resultat final ha de ser un circuit tancat i continu.
+L'objectiu de **SlitherLink** és dibuixar un **únic bucle tancat i continu** resseguint les arestes de la graella, sense bifurcacions ni extrems oberts, de manera que cada casella tingui exactament tantes arestes del bucle com indica el seu número (`0`, `1`, `2` o `3`).
 
-Aquest projecte és una implementació en una sola pàgina (`index.html`) amb HTML, CSS i JavaScript (SVG) i es pot executar localment sense cap instal·lació prèvia.
+## Nivells de dificultat
 
-## Com jugar
+Tots els taulers es generen de manera instantània (< 2 ms) i tenen **solució única verificada**:
 
-1. Obre el fitxer `index.html` amb un navegador modern (Chrome, Edge, Firefox o Safari).
-2. Tria la dificultat al desplegable.
-3. Prem «Nou puzzle» per generar una graella.
-4. Interacció amb el tauler:
-   - Clic esquerre sobre una aresta: dibuixa/elimina un segment del bucle.
-   - Clic dret sobre una aresta: marca/desmarca una X per indicar que aquella aresta no formarà part del bucle.
-5. Botons d’ajuda:
-   - «Comprovar»: valida la solució. Si no és correcta, es pot mostrar la solució correcta i els errors quedaran destacats.
-   - «Pista»: destaca en verd els números satisfets i marca en vermell incoherències o línies que no encaixen amb la solució.
-   - «Netejar»: esborra totes les marques i línies del tauler.
-   - «Instruccions»: obre una finestra amb les normes bàsiques.
+- **Molt fàcil:** `4×4`
+- **Fàcil:** `5×5`
+- **Normal:** `7×7`
+- **Difícil:** `9×9`
+- **Molt difícil:** `11×11`
 
-## Dificultats
+## Com es juga i controls
 
-Les opcions de dificultat ajusten la mida de la graella:
+1. **Marcar arestes:**
+   - Selecciona el mode **Línia** o **Descarta** (`✕`) al commutador per marcar segments amb un sol toc o clic (drecera de teclat: `X`).
+   - A l'ordinador, el **clic dret** posa o treu `✕` directament sense canviar de mode.
+   - **Lliscament:** mantén premut i arrossega el dit o el ratolí per traçar o descartar diverses arestes seguides.
+   - **Completar números amb `✕`:** toca o clica qualsevol `0` (o qualsevol número que ja tingui totes les seves línies fetes) per omplir automàticament amb `✕` les seves arestes buides.
+2. **Ajuda i revisió:**
+   - **Victòria automàtica:** la partida es dona per superada tan bon punt es tanca el bucle correcte.
+   - **Desfés (`Ctrl+Z` / `Cmd+Z`):** reverteix l'última acció o traç (inclòs un *Neteja*).
+   - **Pista:** indica si hi ha cap marca incompatible amb la solució o ressalta el següent pas lògic deduïble.
+   - **Comprova:** informa de l'estat actual sense tancar la partida i ofereix l'opció discreta de mostrar la solució amb confirmació prèvia.
+   - **Neteja:** buida el tauler amb protecció davant tocs accidentals i possibilitat de desfer.
 
-- Molt fàcil: 4×4 o 5×5
-- Fàcil: 6×6 o 7×7
-- Normal: 8×8 o 9×9
-- Difícil: 10×10 o 11×11
-- Molt difícil: 12×12 o 13×13
+## Característiques tècniques
 
-## Característiques
+- **Un sol fitxer autònom (`index.html`):** HTML5, CSS3 i JavaScript pur amb gràfics vectorials SVG.
+- **Generador per creixement de regió + solucionador exacte:** crea circuits recargolats i equilibrats a l'instant i en comprova la unicitat matemàtica.
+- ** Ergonomia tàctil i visual:** detecció geomètrica exacta en rombe (sense solapaments als vèrtexs), continuïtat visual del bucle i disseny adaptat a `100dvh` sense desplaçament vertical en mòbil vertical, apaïsat i escriptori.
 
-- Interfície neta i responsiva amb SVG.
-- Generació automàtica de puzles segons la dificultat escollida.
-- Validació de solucions i sistema de pistes visual.
-- Controls ràpids amb el ratolí (clic esquerre i dret).
-- Sense dependències externes ni compilació.
+## Aplicació didàctica
 
-## Execució local i desplegament
-
-- Local: fes doble clic a `index.html` o obre’l des del navegador amb «Obre fitxer…». Si el navegador mostra caràcters estranys, assegura’t que la codificació sigui **UTF-8**.
-- GitHub Pages: pots publicar el joc des de la branca principal configurant GitHub Pages perquè serveixi el contingut des de l’arrel del repositori. L’URL resultant (ex.: `https://usuari.github.io/SlitherLink/`) carregarà `index.html` automàticament.
+- **Matemàtiques i lògica (ESO):** deducció a partir de restriccions locals i globals (grau dels vèrtexs, paritat i connexió d'un cicle simple), formulació d'hipòtesis i detecció de contradiccions.
+- **Treball cooperatiu:** resolució en parelles verbalitzant la justificació de cada pas abans de marcar l'aresta (*«per què aquesta aresta ha de ser línia o ✕?»*).
 
 ## Estructura del projecte
 
-- `index.html`: codi complet del joc (HTML, CSS i JS, amb SVG per al tauler i la interacció).
-
-## Tecnologies utilitzades
-
-- HTML5, CSS3 (disposició responsiva i estil) i JavaScript pur.
-- SVG per al dibuix de la graella, nodes i arestes interactives.
-- Google Fonts (Montserrat) per a la tipografia.
-
-## Idees per a docents
-
-- Matemàtiques: raonament lògic, estratègies d’inferència i verificació de restriccions; treball de patrons i grafisme bàsic (arestes, nodes, circuits tancats).
-- Competència digital: ús d’eines interactives i interpretació de feedback visual.
-- Metodologies: resolució de problemes en parelles o petits grups; pensament en veu alta; comparació d’estratègies i justificació de solucions.
-- Avaluació formativa: demana als alumnes que expliquin per què una aresta pot o no pertànyer al bucle segons el número de la cel·la i el context del voltant.
-
-### Rúbrica breu (orientativa)
-
-- Comprensió de les regles: aplica correctament la relació número–arestes.
-- Estratègia: utilitza pistes locals i globals (continuïtat del circuit) de manera coherent.
-- Precisió: minimitza errors i corregeix-los amb l’ajuda del feedback.
-- Autonomia i col·laboració: resol individualment i/o comparteix raonaments en grup.
+- `index.html`: aplicació completa del joc.
+- `favicon.svg`: icona vectorial centrada del joc.
+- `assets/CC_BY-NC-SA.png`: distintiu de llicència Creative Commons.
+- `LICENSE`: detall de la llicència doble del projecte.
 
 ## Crèdits i llicència
 
-- Aplicació realitzada per Felip Sarroca amb l'assistència de la IA.
-- Llicència: **Creative Commons BY-SA 4.0** — https://creativecommons.org/licenses/by-sa/4.0/deed.ca
+Aplicació creada per [Felip Sarroca](https://ja.cat/felipsarroca) amb assistència de la IA.
 
-Pots compartir i adaptar l’obra amb reconeixement d’autoria i compartint sota la mateixa llicència.
-
+Aquesta obra té una llicència doble (vegeu [`LICENSE`](LICENSE)):
+- **Codi (HTML, CSS i JavaScript):** [GNU AGPLv3 o posterior](LICENSE)
+- **Continguts (textos, icones i disseny gràfic):** [Creative Commons BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca)
