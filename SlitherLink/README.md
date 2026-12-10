@@ -38,6 +38,7 @@ Tots els taulers es generen de manera instantània (< 2 ms) i tenen **solució �
 - **Un sol fitxer autònom (`index.html`):** HTML5, CSS3 i JavaScript pur amb gràfics vectorials SVG.
 - **Generador per creixement de regió + solucionador exacte:** crea circuits recargolats i equilibrats a l'instant i en comprova la unicitat matemàtica.
 - ** Ergonomia tàctil i visual:** detecció geomètrica exacta en rombe (sense solapaments als vèrtexs), continuïtat visual del bucle i disseny adaptat a `100dvh` sense desplaçament vertical en mòbil vertical, apaïsat i escriptori.
+- **Aplicació instal·lable (PWA):** inclou `manifest.webmanifest`, icones adaptables i `sw.js` per instal·lar el joc a la pantalla d'inici del mòbil i jugar a pantalla completa i sense connexió, amb suggeriment automàtic en obrir-lo des d'un telèfon o tauleta.
 
 ## Aplicació didàctica
 
@@ -47,8 +48,8 @@ Tots els taulers es generen de manera instantània (< 2 ms) i tenen **solució �
 ## Estructura del projecte
 
 - `index.html`: aplicació completa del joc.
-- `favicon.svg`: icona vectorial centrada del joc.
-- `assets/CC_BY-NC-SA.png`: distintiu de llicència Creative Commons.
+- `manifest.webmanifest` i `sw.js`: metadades d'instal·lació PWA i memòria cau per jugar fora de línia.
+- `favicon.svg` i `assets/`: icones de l'aplicació i distintiu de llicència Creative Commons.
 - `LICENSE`: detall de la llicència doble del projecte.
 
 ## Crèdits i llicència

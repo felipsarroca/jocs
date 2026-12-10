@@ -6,7 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SlitherLink</title>
   <meta name="description" content="Joc de lògica SlitherLink en català: dibuixa un únic bucle tancat seguint les pistes numèriques.">
+  <meta name="theme-color" content="#eef2f9">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SlitherLink">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
@@ -444,6 +451,143 @@
     .btn-help:hover:not(:disabled) {
       background-color: #bae6fd;
       border-color: #38bdf8;
+    }
+
+    /* Botó discret d'instal·lació a la capçalera mòbil */
+    .btn-install-icon {
+      background-color: #ede9fe;
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+    .btn-install-icon:hover:not(:disabled) {
+      background-color: #ddd6fe;
+      border-color: #a78bfa;
+    }
+    .btn-install-icon[hidden] {
+      display: none !important;
+    }
+
+    /* Bàner flotant de suggeriment d'instal·lació al mòbil */
+    .install-prompt-banner {
+      position: fixed;
+      top: 48px;
+      left: 10px;
+      right: 10px;
+      max-width: 420px;
+      margin: 0 auto;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px 9px 11px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(139, 92, 246, 0.32);
+      box-shadow: 0 12px 30px rgba(30, 41, 59, 0.15);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+    }
+
+    .install-prompt-banner.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .install-app-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(30, 41, 59, 0.08);
+    }
+
+    .install-prompt-copy {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .install-prompt-copy strong {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .install-prompt-copy span {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      line-height: 1.22;
+    }
+
+    .install-prompt-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .btn-install-cta {
+      padding: 6px 12px;
+      font-size: 0.76rem;
+    }
+
+    .install-dismiss-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .install-dismiss-btn:hover {
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text-main);
+    }
+
+    /* Passos visuals del modal d'instal·lació manual (iOS / Android) */
+    .install-guide-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 12px 0 4px;
+    }
+
+    .install-step-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 0.82rem;
+      line-height: 1.38;
+      color: #1e293b;
+    }
+
+    .install-step-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: #ede9fe;
+      color: #5b21b6;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
 
     .btn-primary.pulse-win {
@@ -928,6 +1072,24 @@
       outline: none;
     }
 
+    @media (max-width: 400px) {
+      .mobile-topbar .brand-title {
+        font-size: 1.14rem;
+      }
+      .topbar-right {
+        gap: 4px;
+      }
+      .mobile-topbar .level-select {
+        padding: 5px 23px 5px 9px;
+        font-size: 0.74rem;
+        background-position: right 6px center;
+      }
+      .mobile-topbar .btn-icon-only {
+        padding: 6px;
+        min-width: 31px;
+      }
+    }
+
     @media (max-width: 390px) {
       .action-grid {
         gap: 4px;
@@ -1038,6 +1200,9 @@
 
     /* Ajust extra per a mòbil apaïsat de baixa alçada (ex. 640x360 / 844x390) */
     @media (orientation: landscape) and (max-height: 460px) {
+      .install-prompt-banner {
+        top: 8px;
+      }
       .board-title {
         display: none;
       }
@@ -1114,6 +1279,13 @@
           <option value="dificil">Difícil (9×9)</option>
           <option value="moltDificil">Molt difícil (11×11)</option>
         </select>
+        <button type="button" id="installTopBtn" class="btn btn-install-icon btn-icon-only" hidden aria-label="Instal·la l'aplicació" title="Instal·la al mòbil">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v11"/>
+            <path d="m7.5 10 4.5 4.5 4.5-4.5"/>
+            <path d="M5 19h14"/>
+          </svg>
+        </button>
         <button type="button" id="instructionsBtnMobile" class="btn btn-help btn-icon-only" aria-label="Com es juga" title="Com es juga">
           <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9.5"/>
@@ -1366,6 +1538,40 @@
           <span class="ctrl-dot" style="background:#ede9fe;color:#5b21b6;">↶</span>
           <div><strong>Desfés (Ctrl+Z):</strong> desfà l'últim traç o recupera el tauler després de <em>Neteja</em>.</div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bàner automàtic d'instal·lació al mòbil -->
+  <aside id="mobileInstallBanner" class="install-prompt-banner" role="region" aria-label="Instal·lació de l'aplicació">
+    <img src="favicon.svg" alt="" class="install-app-logo" aria-hidden="true">
+    <div class="install-prompt-copy">
+      <strong>Instal·la SlitherLink al mòbil</strong>
+      <span>Juga a pantalla completa i sense connexió</span>
+    </div>
+    <div class="install-prompt-actions">
+      <button type="button" id="installBannerBtn" class="btn btn-primary btn-install-cta">Instal·la</button>
+      <button type="button" id="installDismissBtn" class="install-dismiss-btn" aria-label="Ara no" title="Ara no">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Modal amb guia visual d'instal·lació (iPhone/iPad o menú del navegador) -->
+  <div id="installGuideModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+    <div class="modal-card" style="max-width:430px;">
+      <button type="button" id="installGuideCloseBtn" class="modal-close" aria-label="Tanca">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+      <h2 id="installGuideTitle">Instal·la SlitherLink</h2>
+      <p class="modal-lead" id="installGuideLead"></p>
+      <div id="installGuideSteps" class="install-guide-steps"></div>
+      <div class="modal-actions">
+        <button type="button" id="installGuideOkBtn" class="btn btn-primary">Entesos</button>
       </div>
     </div>
   </div>
@@ -3031,6 +3237,7 @@
       // Dreceres de teclat (Ctrl+Z / Cmd+Z per desfer, X o Espai per canviar d'eina, Esc per tancar modals)
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          if (installGuideModal.classList.contains("show")) { closeInstallGuide(); return; }
           if (confirmModal.classList.contains("show")) { closeConfirmModal(); return; }
           if (instructionsModal.classList.contains("show")) { closeInstructions(); return; }
         }
@@ -3039,12 +3246,179 @@
           undoLastMove();
           return;
         }
-        if (!e.ctrlKey && !e.metaKey && !e.altKey && !instructionsModal.classList.contains("show") && !confirmModal.classList.contains("show")) {
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && !instructionsModal.classList.contains("show") && !confirmModal.classList.contains("show") && !installGuideModal.classList.contains("show")) {
           if (e.key.toLowerCase() === "x") {
             setToolMode(activeTool === 1 ? 2 : 1);
           }
         }
       });
+
+      // =========================================================================
+      // 7. PWA: SERVICE WORKER I SUGGERIMENT AUTOMÀTIC D'INSTAL·LACIÓ AL MÒBIL
+      // =========================================================================
+
+      const mobileInstallBanner = document.getElementById("mobileInstallBanner");
+      const installBannerBtn = document.getElementById("installBannerBtn");
+      const installDismissBtn = document.getElementById("installDismissBtn");
+      const installTopBtn = document.getElementById("installTopBtn");
+      const installGuideModal = document.getElementById("installGuideModal");
+      const installGuideLead = document.getElementById("installGuideLead");
+      const installGuideSteps = document.getElementById("installGuideSteps");
+      const installGuideCloseBtn = document.getElementById("installGuideCloseBtn");
+      const installGuideOkBtn = document.getElementById("installGuideOkBtn");
+
+      let deferredInstallPrompt = null;
+      const INSTALL_DISMISS_KEY = "slitherlink_install_dismissed";
+
+      function isStandaloneApp() {
+        return window.matchMedia("(display-mode: standalone)").matches
+          || window.matchMedia("(display-mode: fullscreen)").matches
+          || window.navigator.standalone === true;
+      }
+
+      function isIOSDevice() {
+        const ua = navigator.userAgent || "";
+        return /iPhone|iPad|iPod/i.test(ua)
+          || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      }
+
+      function isMobileOrTabletDevice() {
+        const ua = navigator.userAgent || "";
+        if (/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua)) return true;
+        if (isIOSDevice()) return true;
+        if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+        return window.matchMedia("(max-width: 860px) and (pointer: coarse)").matches;
+      }
+
+      function wasInstallDismissedThisSession() {
+        try { return sessionStorage.getItem(INSTALL_DISMISS_KEY) === "1"; } catch (_) { return false; }
+      }
+
+      function markInstallDismissedThisSession() {
+        try { sessionStorage.setItem(INSTALL_DISMISS_KEY, "1"); } catch (_) {}
+      }
+
+      function syncInstallUI() {
+        if (isStandaloneApp()) {
+          mobileInstallBanner.classList.remove("show");
+          installTopBtn.hidden = true;
+          return;
+        }
+        if (isMobileOrTabletDevice()) {
+          installTopBtn.hidden = false;
+          if (!wasInstallDismissedThisSession()) {
+            mobileInstallBanner.classList.add("show");
+          }
+        } else {
+          mobileInstallBanner.classList.remove("show");
+          installTopBtn.hidden = true;
+        }
+      }
+
+      function openInstallGuide() {
+        if (isIOSDevice()) {
+          installGuideLead.textContent = "A l'iPhone o l'iPad pots afegir el joc a la pantalla d'inici en dos tocs:";
+          installGuideSteps.innerHTML = `
+            <div class="install-step-row">
+              <div class="install-step-badge">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+                </svg>
+              </div>
+              <div>1. Toca el botó <strong>Compartir</strong> a la barra de Safari.</div>
+            </div>
+            <div class="install-step-row">
+              <div class="install-step-badge">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>
+                </svg>
+              </div>
+              <div>2. Tria <strong>«Afegeix a la pantalla d'inici»</strong> i confirma amb <strong>Afegeix</strong>.</div>
+            </div>
+          `;
+        } else {
+          installGuideLead.textContent = "Pots instal·lar el joc directament des del menú del navegador:";
+          installGuideSteps.innerHTML = `
+            <div class="install-step-row">
+              <div class="install-step-badge">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/>
+                </svg>
+              </div>
+              <div>1. Obre el menú del navegador (els tres punts <strong>⋮</strong> o les tres ratlles).</div>
+            </div>
+            <div class="install-step-row">
+              <div class="install-step-badge">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5"/>
+                </svg>
+              </div>
+              <div>2. Toca <strong>«Instal·la l'aplicació»</strong> o <strong>«Afegeix a la pantalla d'inici»</strong>.</div>
+            </div>
+          `;
+        }
+        installGuideModal.classList.add("show");
+      }
+
+      function closeInstallGuide() {
+        installGuideModal.classList.remove("show");
+      }
+
+      async function triggerInstallFlow() {
+        mobileInstallBanner.classList.remove("show");
+        if (deferredInstallPrompt) {
+          const promptEvent = deferredInstallPrompt;
+          deferredInstallPrompt = null;
+          try {
+            await promptEvent.prompt();
+            const choice = await promptEvent.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              markInstallDismissedThisSession();
+              installTopBtn.hidden = true;
+              showMessage("SlitherLink s'ha instal·lat al dispositiu!", "success");
+            }
+          } catch (_) {}
+          return;
+        }
+        openInstallGuide();
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        syncInstallUI();
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        markInstallDismissedThisSession();
+        mobileInstallBanner.classList.remove("show");
+        installTopBtn.hidden = true;
+        closeInstallGuide();
+        showMessage("SlitherLink s'ha instal·lat al dispositiu!", "success");
+      });
+
+      installBannerBtn.addEventListener("click", triggerInstallFlow);
+      installTopBtn.addEventListener("click", triggerInstallFlow);
+      installDismissBtn.addEventListener("click", () => {
+        markInstallDismissedThisSession();
+        mobileInstallBanner.classList.remove("show");
+      });
+
+      installGuideCloseBtn.addEventListener("click", closeInstallGuide);
+      installGuideOkBtn.addEventListener("click", closeInstallGuide);
+      installGuideModal.addEventListener("click", (e) => {
+        if (e.target === installGuideModal) closeInstallGuide();
+      });
+
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+
+      // Mostra el suggeriment d'instal·lació en obrir al mòbil (si no s'executa ja com a app)
+      setTimeout(syncInstallUI, 350);
 
       // Arrencada immediata
       startNewPuzzle("moltFacil");
